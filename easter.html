@@ -4,6 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#7c3aed">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Easter Hunt">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <title>Easter Scavenger Hunt Generator</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B0%3C/text%3E%3C/svg%3E">
   <!-- Preload Critical Local Fonts -->
@@ -131,6 +137,10 @@
       src: url('assets/fonts/ComicHelvetic_Light.otf') format('opentype');
       font-weight: 300;
       font-style: normal;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
     }
 
     :root {
@@ -4328,6 +4338,22 @@ const EmbeddedAssets = {
       return /([A-Z])\1/.test(cleaned);
     }
 
+    function stripDuplicateLetters(str) {
+      if (!str) return '';
+      let result = '';
+      const seen = new Set();
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (/[a-zA-Z]/.test(ch)) {
+          const up = ch.toUpperCase();
+          if (seen.has(up)) continue;
+          seen.add(up);
+        }
+        result += ch;
+      }
+      return result;
+    }
+
     function hasAnyDuplicateLetter(str) {
       const cleaned = (str || '').toUpperCase().replace(/[^A-Z]/g, '');
       return getUniqueLetterCount(cleaned) < cleaned.length;
@@ -6782,6 +6808,11 @@ const EmbeddedAssets = {
       const maxLen = item ? item.maxLen : 15;
       let blockedDuplicate = false;
       let blockedUnique = false;
+      if ((puzzleId === 6 || puzzleId === 20) && hasAnyDuplicateLetter(val)) {
+        val = stripDuplicateLetters(val);
+        if (input) input.value = val;
+        blockedDuplicate = true;
+      }
       if (puzzleId === 21 && hasConsecutiveDuplicateLetters(val)) {
         val = stripConsecutiveDuplicateLetters(val);
         if (input) input.value = val;
@@ -7072,6 +7103,12 @@ const _preloadedThemeSet = new Set();
     
 
 let step2CanvasSeq = 0;
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }, { once: true });
+    }
     let step2CanvasTimer = null;
     let step2CanvasOverlayTimer = null;
     let step2ResUpgradeTimer = null;
