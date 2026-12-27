@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#7c3aed">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Easter Hunt">
@@ -7299,7 +7299,6 @@ let step2CanvasSeq = 0;
     }
 
     let exportWakeLock = null;
-    let lastExportedPdf = null;
 
     async function acquireExportWakeLock() {
       try {
@@ -7316,39 +7315,10 @@ let step2CanvasSeq = 0;
       if (lock && typeof lock.release === 'function') lock.release().catch(() => {});
     }
 
-    function isMobileShareDevice() {
-      const ua = navigator.userAgent || '';
-      return /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
-    }
-
-    function buildShareablePdf(blob, filename) {
-      if (!isMobileShareDevice() || !blob || typeof File === 'undefined' || !navigator.share || typeof navigator.canShare !== 'function') return null;
-      try {
-        const file = new File([blob], filename, { type: 'application/pdf' });
-        return navigator.canShare({ files: [file] }) ? { file, filename } : null;
-      } catch (_) { return null; }
-    }
-
-    async function shareLastExportedPdf() {
-      if (!lastExportedPdf || !lastExportedPdf.file) return;
-      try {
-        if (navigator.share) {
-          await navigator.share({ files: [lastExportedPdf.file] });
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-      if (window.DirectPdfEngine && typeof window.DirectPdfEngine.triggerBlobDownload === 'function') {
-        window.DirectPdfEngine.triggerBlobDownload(lastExportedPdf.file, lastExportedPdf.filename);
-      }
-    }
-
     function cancelStep3PrintOverlay() {
       Step3PrintState.pdfCancelled = true;
       Step3PrintState.runId += 1;
       Step3PrintState.isOverlayOpen = false;
-      lastExportedPdf = null;
       releaseExportWakeLock();
       const overlay = document.getElementById('step3-print-overlay');
       if (overlay) overlay.style.display = 'none';
@@ -7366,7 +7336,6 @@ let step2CanvasSeq = 0;
       Step3PrintState.pdfCancelled = false;
       Step3PrintState.isPrinting = true;
       Step3PrintState.isOverlayOpen = true;
-      lastExportedPdf = null;
       setStep3ButtonsLocked(true);
       acquireExportWakeLock();
 
@@ -7407,15 +7376,11 @@ let step2CanvasSeq = 0;
         if (trackEl) trackEl.style.display = 'none';
         if (countEl) countEl.style.display = 'none';
         if (subEl) { subEl.textContent = f ? ('Downloaded ' + f.filename + ' (' + f.pages + ' pages).') : 'Your PDF has started downloading.'; subEl.style.display = ''; }
-        lastExportedPdf = (result && result.blob && f) ? buildShareablePdf(result.blob, f.filename) : null;
         if (actionsEl) {
-          actionsEl.innerHTML = lastExportedPdf
-            ? '<button type="button" class="loading-overlay-btn primary" onclick="shareLastExportedPdf()">Share / Save</button><button type="button" class="loading-overlay-btn" onclick="cancelStep3PrintOverlay()">Done</button>'
-            : '<button type="button" class="loading-overlay-btn primary" onclick="cancelStep3PrintOverlay()">Done</button>';
+          actionsEl.innerHTML = '<button type="button" class="loading-overlay-btn primary" onclick="cancelStep3PrintOverlay()">Done</button>';
           actionsEl.style.display = 'flex';
         }
       } catch (err) {
-        lastExportedPdf = null;
         if (Step3PrintState.pdfCancelled) return;
         if (titleEl) titleEl.textContent = 'PDF export paused';
         if (subEl) { subEl.textContent = (err && err.message) ? err.message : 'PDF export failed.'; subEl.style.display = ''; }
@@ -8405,7 +8370,7 @@ let step2CanvasSeq = 0;
     const blob = engine.pdfFromJpegs(pageJpegs);
     const filename = `${baseFilename}.pdf`;
     engine.triggerBlobDownload(blob, filename);
-    return { cancelled: false, files: [{ filename, pages: pageJpegs.length, bytes: blob.size || 0 }], totalSheets, blob };
+    return { cancelled: false, files: [{ filename, pages: pageJpegs.length, bytes: blob.size || 0 }], totalSheets };
   }
 
   global.PureCanvasHelpers = {
